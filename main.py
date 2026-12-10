@@ -13,17 +13,23 @@ LINE = (
 )
 
 
+def write_atomically(target: str) -> None:
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    tmp_path = target + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as handle:
+        handle.write(LINE)
+    os.replace(tmp_path, target)
+
+
 def main() -> None:
+    if "\n" in LINE or not 1 <= len(LINE) <= 140:
+        raise ValueError("entry must be a single line of 1-140 characters")
     target = "/output/entry.txt"
     try:
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        with open(target, "w", encoding="utf-8") as handle:
-            handle.write(LINE)
+        write_atomically(target)
     except OSError:
         fallback_dir = os.path.join(os.getcwd(), "output")
-        os.makedirs(fallback_dir, exist_ok=True)
-        with open(os.path.join(fallback_dir, "entry.txt"), "w", encoding="utf-8") as handle:
-            handle.write(LINE)
+        write_atomically(os.path.join(fallback_dir, "entry.txt"))
     print(LINE)
 
 
